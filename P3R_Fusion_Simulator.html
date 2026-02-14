@@ -1,0 +1,572 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="P3R（ペルソナ3 リロード）の2身合体・逆引き合体シミュレーターです。">
+    <title>P3R ペルソナ合体シミュレーター</title>
+    <style>
+        :root {
+            --p3-blue-dark: #001a33;
+            --p3-blue-main: #00aaff;
+            --p3-blue-light: #80d5ff;
+            --p3-text: #ffffff;
+            --p3-bg: #050a14;
+            --p3-accent: #f0f0f0;
+            --p3-error: #ff4d4d;
+        }
+
+        * {
+            box-sizing: border-box;
+            -webkit-tap-highlight-color: transparent;
+        }
+
+        body {
+            font-family: 'Helvetica Neue', Arial, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', Meiryo, sans-serif;
+            background-color: var(--p3-bg);
+            color: var(--p3-text);
+            margin: 0;
+            padding: 10px;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 800px;
+            width: 100%;
+            background: linear-gradient(135deg, var(--p3-blue-dark) 0%, #000 100%);
+            border: 2px solid var(--p3-blue-main);
+            border-radius: 12px;
+            padding: 20px;
+            box-shadow: 0 0 30px rgba(0, 170, 255, 0.2);
+            margin: 10px auto;
+        }
+
+        header {
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        h1 {
+            color: var(--p3-blue-main);
+            text-transform: uppercase;
+            letter-spacing: 2px;
+            border-bottom: 2px solid var(--p3-blue-main);
+            padding-bottom: 10px;
+            margin: 0 0 10px 0;
+            font-style: italic;
+            font-size: 1.6rem;
+        }
+
+        .subtitle {
+            font-size: 0.8rem;
+            color: var(--p3-blue-light);
+            opacity: 0.8;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+        }
+
+        .tab-btn {
+            flex: 1;
+            padding: 12px 5px;
+            background: rgba(0, 170, 255, 0.05);
+            border: 1px solid var(--p3-blue-main);
+            color: var(--p3-blue-main);
+            cursor: pointer;
+            font-weight: bold;
+            transition: all 0.2s;
+            font-size: 0.95rem;
+            border-radius: 4px;
+        }
+
+        .tab-btn.active {
+            background: var(--p3-blue-main);
+            color: var(--p3-blue-dark);
+            box-shadow: 0 0 10px var(--p3-blue-main);
+        }
+
+        .fusion-panel {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin-bottom: 20px;
+        }
+
+        @media (max-width: 600px) {
+            .fusion-panel { grid-template-columns: 1fr; }
+            h1 { font-size: 1.3rem; }
+        }
+
+        .input-group {
+            background: rgba(0, 170, 255, 0.08);
+            padding: 15px;
+            border-radius: 8px;
+            border-left: 4px solid var(--p3-blue-main);
+        }
+
+        label {
+            display: block;
+            margin-bottom: 8px;
+            font-size: 0.8rem;
+            color: var(--p3-blue-light);
+            font-weight: bold;
+        }
+
+        select {
+            width: 100%;
+            padding: 12px;
+            background: #001122;
+            color: #fff;
+            border: 1px solid var(--p3-blue-main);
+            border-radius: 6px;
+            margin-bottom: 10px;
+            font-size: 16px; /* モバイルでのズーム防止 */
+            appearance: none;
+            background-image: url("data:image/svg+xml;charset=UTF-8,%3csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%2300aaff' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3e%3cpolyline points='6 9 12 15 18 9'%3e%3c/polyline%3e%3c/svg%3e");
+            background-repeat: no-repeat;
+            background-position: right 10px center;
+            background-size: 1em;
+        }
+
+        .result-area {
+            text-align: center;
+            padding: 25px 15px;
+            border: 2px dashed var(--p3-blue-main);
+            border-radius: 12px;
+            background: rgba(255, 255, 255, 0.03);
+            min-height: 120px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .result-title {
+            font-size: 0.9em;
+            color: var(--p3-blue-light);
+            margin-bottom: 10px;
+            text-transform: uppercase;
+        }
+
+        .result-name {
+            font-size: 2.4em;
+            font-weight: bold;
+            color: var(--p3-blue-main);
+            text-shadow: 0 0 15px rgba(0, 170, 255, 0.6);
+            margin: 5px 0;
+        }
+
+        .result-info {
+            font-size: 0.95em;
+            color: var(--p3-accent);
+        }
+
+        .reverse-list {
+            max-height: 400px;
+            overflow-y: auto;
+            background: rgba(0, 0, 0, 0.4);
+            border-radius: 8px;
+            border: 1px solid rgba(0, 170, 255, 0.2);
+        }
+
+        .reverse-item {
+            padding: 12px 15px;
+            border-bottom: 1px solid rgba(0, 170, 255, 0.1);
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            font-size: 0.95rem;
+            transition: background 0.2s;
+        }
+        
+        .reverse-item:hover {
+            background: rgba(0, 170, 255, 0.1);
+        }
+
+        .error-msg {
+            color: var(--p3-error);
+            padding: 30px 10px;
+            font-weight: bold;
+            line-height: 1.6;
+        }
+
+        .special-badge {
+            background: #ffcc00;
+            color: #000;
+            font-size: 0.65rem;
+            padding: 2px 6px;
+            border-radius: 4px;
+            font-weight: bold;
+            margin-left: 8px;
+            vertical-align: middle;
+        }
+
+        footer {
+            margin-top: 20px;
+            font-size: 0.7rem;
+            color: rgba(255, 255, 255, 0.4);
+            text-align: center;
+        }
+
+        .hidden { display: none; }
+
+        /* Scrollbar styling */
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--p3-blue-main); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<div class="container">
+    <header>
+        <h1>P3R Fusion Simulator</h1>
+        <div class="subtitle">Persona 3 Reload Database</div>
+    </header>
+
+    <div class="tabs">
+        <button class="tab-btn active" id="btn-normal" onclick="switchTab('normal')">通常合体</button>
+        <button class="tab-btn" id="btn-reverse" onclick="switchTab('reverse')">逆引き合体</button>
+    </div>
+
+    <!-- Normal Fusion -->
+    <div id="normal-panel">
+        <div class="fusion-panel">
+            <div class="input-group">
+                <label>素材A アルカナ</label>
+                <select id="arcana-a" onchange="updatePersonaList('a')"></select>
+                <label>素材A 名前</label>
+                <select id="persona-a" onchange="calculateFusion()"></select>
+            </div>
+            <div class="input-group">
+                <label>素材B アルカナ</label>
+                <select id="arcana-b" onchange="updatePersonaList('b')"></select>
+                <label>素材B 名前</label>
+                <select id="persona-b" onchange="calculateFusion()"></select>
+            </div>
+        </div>
+        <div class="result-area">
+            <div class="result-title">RESULT</div>
+            <div id="result-persona" class="result-name">---</div>
+            <div id="result-details" class="result-info"></div>
+        </div>
+    </div>
+
+    <!-- Reverse Fusion -->
+    <div id="reverse-panel" class="hidden">
+        <div class="fusion-panel">
+            <div class="input-group">
+                <label>素材A アルカナ</label>
+                <select id="rev-arcana-a" onchange="updateRevPersonaList('a')"></select>
+                <label>素材A 名前</label>
+                <select id="rev-persona-a" onchange="calculateReverse()"></select>
+            </div>
+            <div class="input-group">
+                <label>誕生ペルソナ アルカナ</label>
+                <select id="rev-arcana-res" onchange="updateRevPersonaList('res')"></select>
+                <label>誕生ペルソナ 名前</label>
+                <select id="rev-persona-res" onchange="calculateReverse()"></select>
+            </div>
+        </div>
+        <div class="result-area" style="padding: 10px;">
+            <div id="reverse-title" class="result-title" style="margin-top: 10px;">必要な素材B候補</div>
+            <div id="reverse-results" class="reverse-list"></div>
+        </div>
+    </div>
+
+    <footer>
+        &copy; 2024 P3R Persona Fusion Simulator | 非公式ファンツール
+    </footer>
+</div>
+
+<script>
+// --- Data Definition ---
+const ARCANAS = ["愚者", "魔術師", "女教皇", "女帝", "皇帝", "法王", "恋愛", "戦車", "正義", "隠者", "運命", "剛毅", "刑死者", "死神", "節制", "悪魔", "塔", "星", "月", "太陽", "審判", "永劫"];
+
+const PERSONA_DATA = {
+    "愚者": [{lv: 91, name: "オルフェウス・改"}, {lv: 89, name: "サタナエル"}, {lv: 77, name: "スサノオ"}, {lv: 69, name: "ロキ（愚者）"}, {lv: 54, name: "デカラビア"}, {lv: 46, name: "イザナギ"}, {lv: 41, name: "オセ"}, {lv: 37, name: "ジャアクフロスト"}, {lv: 26, name: "レギオン"}, {lv: 23, name: "アルセーヌ"}, {lv: 12, name: "スライム"}, {lv: 1, name: "オルフェウス"}],
+    "魔術師": [{lv: 74, name: "フツヌシ"}, {lv: 60, name: "スルト"}, {lv: 50, name: "ランダ"}, {lv: 43, name: "メリクリウス"}, {lv: 39, name: "オロバス"}, {lv: 29, name: "サティ"}, {lv: 22, name: "ゾロ"}, {lv: 19, name: "カハク"}, {lv: 15, name: "ジャックランタン"}, {lv: 8, name: "ジャックフロスト"}, {lv: 3, name: "ネコマタ"}],
+    "女教皇": [{lv: 75, name: "スカアハ"}, {lv: 61, name: "キクリヒメ"}, {lv: 53, name: "アナト"}, {lv: 48, name: "パールヴァティ"}, {lv: 41, name: "ガンガー"}, {lv: 32, name: "サラスヴァティ"}, {lv: 28, name: "ヨハンナ"}, {lv: 20, name: "ハイピクシー"}, {lv: 11, name: "ユニコーン"}, {lv: 2, name: "アプサラス"}],
+    "女帝": [{lv: 84, name: "アリラト"}, {lv: 77, name: "マザーハーロット"}, {lv: 68, name: "スカディ"}, {lv: 62, name: "ガブリエル"}, {lv: 54, name: "アスタルテ"}, {lv: 48, name: "ハリティー"}, {lv: 36, name: "ミラディ"}, {lv: 32, name: "ヤクシニー"}, {lv: 21, name: "リャナンシー"}],
+    "皇帝": [{lv: 74, name: "オーディン"}, {lv: 63, name: "バロン"}, {lv: 53, name: "ベルフェゴール"}, {lv: 47, name: "カムスサノヲ"}, {lv: 43, name: "ナーガラジャ"}, {lv: 34, name: "キングフロスト"}, {lv: 27, name: "ゴエモン"}, {lv: 23, name: "タケミカヅチ"}, {lv: 16, name: "オベロン"}, {lv: 7, name: "フォルネウス"}],
+    "法王": [{lv: 71, name: "コウリュウ"}, {lv: 59, name: "だいそうじょう"}, {lv: 48, name: "ミシャグジさま"}, {lv: 40, name: "トート"}, {lv: 33, name: "フラロウス"}, {lv: 23, name: "シーサー"}, {lv: 13, name: "ベリス"}, {lv: 7, name: "オモイカネ"}],
+    "恋愛": [{lv: 67, name: "キュベレ"}, {lv: 60, name: "ラファエル"}, {lv: 49, name: "ティターニア"}, {lv: 42, name: "ヘカーテ"}, {lv: 36, name: "サキミタマ"}, {lv: 28, name: "クイーンメイブ"}, {lv: 23, name: "ナルキッソス"}, {lv: 19, name: "カルメン"}, {lv: 13, name: "タムリン"}, {lv: 5, name: "シルキー"}, {lv: 2, name: "ピクシー"}],
+    "戦車": [{lv: 64, name: "トール"}, {lv: 52, name: "コウモクテン"}, {lv: 45, name: "シキオウジ"}, {lv: 40, name: "セイテンタイセイ（戦車）"}, {lv: 31, name: "オニ"}, {lv: 24, name: "ミトラス"}, {lv: 18, name: "キャプテンキッド"}, {lv: 14, name: "ゾウチョウテン"}, {lv: 9, name: "キマイラ"}, {lv: 6, name: "アラミタマ"}],
+    "正義": [{lv: 66, name: "メルキセデク"}, {lv: 60, name: "ロキ（正義）"}, {lv: 52, name: "ソロネ"}, {lv: 42, name: "ドミニオン"}, {lv: 37, name: "ロビンフッド"}, {lv: 32, name: "ヴァーチャー"}, {lv: 25, name: "パワー"}, {lv: 16, name: "プリンシパリティ"}, {lv: 10, name: "アークエンジェル"}, {lv: 4, name: "エンジェル"}],
+    "隠者": [{lv: 68, name: "アラハバキ"}, {lv: 61, name: "クヴァンダ"}, {lv: 52, name: "ネビロス"}, {lv: 46, name: "クラマテング"}, {lv: 38, name: "ダーキニー"}, {lv: 31, name: "モスマン"}, {lv: 25, name: "ラミア"}, {lv: 17, name: "ナーガ"}, {lv: 8, name: "オンモラキ"}],
+    "運命": [{lv: 73, name: "ラクシュミ"}, {lv: 65, name: "ノルン"}, {lv: 56, name: "アトロポス"}, {lv: 44, name: "ラケシス"}, {lv: 37, name: "クロト"}, {lv: 28, name: "クシミタマ"}, {lv: 20, name: "ザントマン"}, {lv: 15, name: "フォルトゥナ"}],
+    "剛毅": [{lv: 72, name: "アタバク"}, {lv: 63, name: "カーリー"}, {lv: 54, name: "ジークフリード"}, {lv: 46, name: "ホワイトライダー"}, {lv: 36, name: "ハヌマーン"}, {lv: 29, name: "ジコクテン"}, {lv: 22, name: "マタドール"}, {lv: 15, name: "ラクシャーサ"}, {lv: 10, name: "ヴァルキリー"}],
+    "刑死者": [{lv: 73, name: "アティス"}, {lv: 65, name: "ヘルズエンジェル"}, {lv: 57, name: "マダ"}, {lv: 47, name: "ヘカトンケイル"}, {lv: 38, name: "ヴァスキ"}, {lv: 27, name: "オるとロス"}, {lv: 20, name: "タケミナカタ"}, {lv: 10, name: "イヌガミ"}],
+    "死神": [{lv: 78, name: "タナトス"}, {lv: 68, name: "アリス"}, {lv: 58, name: "モト"}, {lv: 41, name: "サマエル"}, {lv: 33, name: "ロア"}, {lv: 23, name: "ペイルライダー"}, {lv: 15, name: "ピシャーチャ"}],
+    "節制": [{lv: 71, name: "ユルング"}, {lv: 63, name: "ビャッコ"}, {lv: 55, name: "スザク"}, {lv: 44, name: "オオクニヌシ"}, {lv: 38, name: "セイリュウ"}, {lv: 30, name: "ゲンブ"}, {lv: 22, name: "ミトラ"}, {lv: 12, name: "ニギミタマ"}],
+    "悪魔": [{lv: 81, name: "ベルゼブブ"}, {lv: 76, name: "アバドン"}, {lv: 65, name: "リリス"}, {lv: 56, name: "パズス"}, {lv: 47, name: "サキュバス"}, {lv: 37, name: "インキュバス"}, {lv: 30, name: "バフォメット"}, {lv: 18, name: "モコイ"}, {lv: 8, name: "リリム"}],
+    "塔": [{lv: 86, name: "シュウ"}, {lv: 82, name: "シヴァ"}, {lv: 79, name: "マサカド"}, {lv: 75, name: "マーラ"}, {lv: 67, name: "セイテンタイセイ（塔）"}, {lv: 60, name: "ビシャモンテン"}, {lv: 50, name: "マガツイザナギ"}, {lv: 40, name: "クー・フーリン"}, {lv: 31, name: "エリゴール"}],
+    "星": [{lv: 88, name: "ルシフェル"}, {lv: 76, name: "サトゥルヌス"}, {lv: 70, name: "ホウオウ"}, {lv: 64, name: "ガルーダ"}, {lv: 58, name: "ヴァナディース"}, {lv: 51, name: "ガネーシャ"}, {lv: 42, name: "キウン"}, {lv: 36, name: "サンドリヨン"}, {lv: 29, name: "セタンタ"}, {lv: 17, name: "ネコショウグン"}],
+    "月": [{lv: 80, name: "サンダルフォン"}, {lv: 72, name: "バアル・ゼブル"}, {lv: 62, name: "セト"}, {lv: 56, name: "チェルノボグ"}, {lv: 49, name: "ディオニュソス"}, {lv: 39, name: "ギリメカラ"}, {lv: 34, name: "カグヤ"}, {lv: 25, name: "ヤマタノオロチ"}, {lv: 14, name: "グルル"}],
+    "太陽": [{lv: 85, name: "アスラおう"}, {lv: 78, name: "ヴィシュヌ"}, {lv: 67, name: "ホルス"}, {lv: 55, name: "ジャターユ"}, {lv: 45, name: "ケツアルカトル"}, {lv: 35, name: "サンダーバード"}, {lv: 24, name: "ヤタガラス"}],
+    "審判": [{lv: 91, name: "メサイア"}, {lv: 89, name: "ルシファー"}, {lv: 82, name: "サタン"}, {lv: 70, name: "ミカエル"}, {lv: 59, name: "トランペッター"}, {lv: 40, name: "アヌビス"}],
+    "永劫": [{lv: 87, name: "メタトロン"}, {lv: 73, name: "アナンタ"}, {lv: 57, name: "ウリエル"}, {lv: 47, name: "ニーズホッグ"}]
+};
+
+const SPECIAL_FUSION_LIST = ["フォルトゥナ", "ペイルライダー", "アルセーヌ", "フラロウス", "ジャアクフロスト", "パールヴァティ", "マダ", "ノルン", "アリス", "コウリュウ", "マーラ", "スサノオ", "タナトス", "マサカド", "ベルゼブブ", "アスラおう", "メタトロン", "ルシファー", "オルフェウス・改", "サタナエル"];
+
+const FUSION_CHART_PAIRS = [
+    { res: "愚者", pairs: [["愚者","愚者"], ["魔術師","刑死者"], ["女教皇","戦車"], ["女帝","剛毅"], ["法王","正義"], ["恋愛","隠者"], ["正義","審判"], ["隠者","星"], ["剛毅","永劫"], ["節制","悪魔"], ["悪魔","月"], ["審判","永劫"]] },
+    { res: "魔術師", pairs: [["魔術師","魔術師"], ["愚者","女教皇"], ["女教皇","恋愛"], ["皇帝","剛毅"], ["法王","恋愛"], ["法王","月"], ["戦車","正義"], ["正義","隠者"], ["正義","太陽"], ["隠者","節制"], ["運命","刑死者"], ["運命","星"]] },
+    { res: "女教皇", pairs: [["女教皇","女教皇"], ["愚者","隠者"], ["魔術師","死神"], ["女帝","星"], ["女帝","永劫"], ["法王","悪魔"], ["恋愛","戦車"], ["戦車","運命"], ["正義","刑死者"], ["剛毅","星"], ["刑死者","悪魔"], ["節制","月"]] },
+    { res: "女帝", pairs: [["女帝","女帝"], ["愚者","月"], ["魔術師","太陽"], ["女教皇","塔"], ["女教皇","永劫"], ["恋愛","月"], ["戦車","審判"], ["運命","悪魔"], ["剛毅","死神"], ["刑死者","星"], ["節制","審判"], ["太陽","永劫"]] },
+    { res: "皇帝", pairs: [["皇帝","皇帝"], ["愚者","戦車"], ["魔術師","剛毅"], ["女教皇","悪魔"], ["女教皇","星"], ["女帝","正義"], ["女帝","太陽"], ["法王","審判"], ["恋愛","正義"], ["隠者","剛毅"], ["隠者","塔"]] },
+    { res: "法王", pairs: [["法王","法王"], ["愚者","魔術師"], ["魔術師","正義"], ["女教皇","刑死者"], ["女教皇","太陽"], ["女帝","節制"], ["皇帝","隠者"], ["皇帝","星"], ["戦車","死神"], ["隠者","月"], ["刑死者","節制"], ["塔","太陽"]] },
+    { res: "恋愛", pairs: [["恋愛","恋愛"], ["愚者","正義"], ["魔術師","皇帝"], ["魔術師","運命"], ["女教皇","法王"], ["女教皇","正義"], ["女帝","死神"], ["女帝","審判"], ["皇帝","月"], ["戦車","隠者"], ["剛毅","悪魔"], ["剛毅","太陽"]] },
+    { res: "戦車", pairs: [["戦車","戦車"], ["愚者","節制"], ["魔術師","恋愛"], ["魔術師","塔"], ["女帝","皇帝"], ["皇帝","恋愛"], ["法王","隠者"], ["隠者","死神"], ["剛毅","刑死者"], ["刑死者","月"], ["節制","太陽"]] },
+    { res: "正義", pairs: [["正義","正義"], ["愚者","恋愛"], ["魔術師","女教皇"], ["魔術師","節制"], ["女教皇","皇帝"], ["女教皇","死神"], ["法王","戦車"], ["恋愛","刑死者"], ["隠者","運命"], ["死神","太陽"], ["節制","永劫"], ["悪魔","星"], ["星","太陽"]] },
+    { res: "隠者", pairs: [["隠者","隠者"], ["愚者","悪魔"], ["魔術師","法王"], ["女帝","戦車"], ["皇帝","死神"], ["法王","節制"], ["恋愛","剛毅"], ["戦車","節制"], ["戦車","永劫"], ["正義","死神"], ["正義","星"]] },
+    { res: "運命", pairs: [["運命","運命"], ["愚者","死神"], ["女教皇","節制"], ["皇帝","永劫"], ["法王","剛毅"], ["法王","死神"], ["戦車","星"], ["節制","星"], ["塔","月"], ["月","審判"]] },
+    { res: "剛毅", pairs: [["剛毅","剛毅"], ["愚者","運命"], ["魔術師","星"], ["魔術師","月"], ["女教皇","隠者"], ["女帝","運命"], ["皇帝","法王"], ["皇帝","塔"], ["法王","刑死者"], ["戦車","刑死者"], ["戦車","太陽"], ["隠者","悪魔"], ["刑死者","死神"]] },
+    { res: "刑死者", pairs: [["刑死者","刑死者"], ["愚者","法王"], ["魔術師","女帝"], ["女教皇","運命"], ["女教皇","審判"], ["皇帝","正義"], ["恋愛","死神"], ["戦車","悪魔"], ["正義","運命"], ["剛毅","塔"], ["死神","月"]] },
+    { res: "死神", pairs: [["死神","死神"], ["愚者","剛毅"], ["愚者","永劫"], ["皇帝","刑死者"], ["恋愛","節制"], ["恋愛","星"], ["運命","月"], ["刑死者","永劫"], ["悪魔","太陽"], ["悪魔","審判"], ["刑死者","塔"]] },
+    { res: "節制", pairs: [["節制","節制"], ["愚者","皇帝"], ["魔術師","悪魔"], ["女教皇","女帝"], ["皇帝","太陽"], ["法王","塔"], ["恋愛","運命"], ["戦車","剛毅"], ["戦車","月"], ["正義","悪魔"], ["正義","月"], ["隠者","刑死者"], ["隠者","審判"]] },
+    { res: "悪魔", pairs: [["悪魔","悪魔"], ["愚者","刑死者"], ["愚者","星"], ["魔術師","戦車"], ["女帝","塔"], ["皇帝","戦車"], ["恋愛","太陽"], ["隠者","永劫"], ["剛毅","月"], ["剛毅","審判"], ["死神","節制"], ["死神","審判"], ["節制","塔"]] },
+    { res: "塔", pairs: [["塔","塔"], ["女帝","法王"], ["女帝","悪魔"], ["法王","太陽"], ["恋愛","永劫"], ["運命","節制"], ["刑死者","審判"], ["死神","悪魔"], ["星","審判"], ["月","太陽"]] },
+    { res: "星", pairs: [["星","星"], ["愚者","女帝"], ["魔術師","審判"], ["女教皇","月"], ["女帝","刑死者"], ["皇帝","運命"], ["皇帝","節制"], ["恋愛","悪魔"], ["戦車","塔"], ["正義","剛毅"], ["隠者","太陽"], ["運命","死神"], ["悪魔","永劫"]] },
+    { res: "月", pairs: [["月","月"], ["愚者","塔"], ["魔術師","隠者"], ["女教皇","剛毅"], ["女帝","恋愛"], ["皇帝","悪魔"], ["法王","運命"], ["法王","星"], ["恋愛","審判"], ["正義","節制"], ["運命","月"], ["剛毅","節制"]] },
+    { res: "太陽", pairs: [["太陽","太陽"], ["魔術師","永劫"], ["女帝","隠者"], ["皇帝","審判"], ["恋愛","塔"], ["正義","塔"], ["運命","剛毅"], ["運命","審判"], ["死神","星"], ["塔","永劫"], ["星","月"]] },
+    { res: "審判", pairs: [["審判","審判"], ["愚者","太陽"], ["正義","永劫"], ["運命","太陽"], ["悪魔","塔"], ["塔","星"], ["星","永劫"], ["月","永劫"]] },
+    { res: "永劫", pairs: [["永劫","永劫"], ["愚者","審判"], ["女帝","月"], ["太陽","審判"], ["正義","永劫"], ["運命","塔"], ["刑死者","太陽"], ["死神","塔"], ["塔","審判"]] }
+];
+
+// --- Application Logic ---
+let initialized = false;
+
+window.onload = () => {
+    initSelects();
+    updatePersonaList('a', false);
+    updatePersonaList('b', false);
+    updateRevPersonaList('a', false);
+    updateRevPersonaList('res', false);
+    initialized = true; 
+    calculateFusion(); 
+};
+
+function initSelects() {
+    ['arcana-a', 'arcana-b', 'rev-arcana-a', 'rev-arcana-res'].forEach(id => {
+        const select = document.getElementById(id);
+        ARCANAS.forEach(arc => {
+            const opt = document.createElement('option');
+            opt.value = arc;
+            opt.textContent = arc;
+            select.appendChild(opt);
+        });
+    });
+}
+
+function updatePersonaList(type, shouldCalc = true) {
+    const arc = document.getElementById(`arcana-${type}`).value;
+    const sel = document.getElementById(`persona-${type}`);
+    sel.innerHTML = '';
+    PERSONA_DATA[arc].forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.name;
+        opt.textContent = `Lv${p.lv} ${p.name}`;
+        sel.appendChild(opt);
+    });
+    if (shouldCalc && initialized) calculateFusion();
+}
+
+function updateRevPersonaList(type, shouldCalc = true) {
+    const arc = document.getElementById(`rev-arcana-${type}`).value;
+    const sel = document.getElementById(`rev-persona-${type}`);
+    sel.innerHTML = '';
+    PERSONA_DATA[arc].forEach(p => {
+        const opt = document.createElement('option');
+        opt.value = p.name;
+        opt.textContent = `Lv${p.lv} ${p.name}`;
+        sel.appendChild(opt);
+    });
+    if (shouldCalc && initialized) calculateReverse();
+}
+
+function switchTab(tab) {
+    document.querySelectorAll('.tab-btn').forEach(b => b.classList.remove('active'));
+    document.getElementById(`btn-${tab}`).classList.add('active');
+    if(tab === 'normal') {
+        document.getElementById('normal-panel').classList.remove('hidden');
+        document.getElementById('reverse-panel').classList.add('hidden');
+        calculateFusion();
+    } else {
+        document.getElementById('normal-panel').classList.add('hidden');
+        document.getElementById('reverse-panel').classList.remove('hidden');
+        calculateReverse();
+    }
+}
+
+function getPersona(name) {
+    for (const arc in PERSONA_DATA) {
+        const p = PERSONA_DATA[arc].find(x => x.name === name);
+        if (p) return { ...p, arcana: arc };
+    }
+    return null;
+}
+
+function getResultArcana(arcA, arcB) {
+    for (const row of FUSION_CHART_PAIRS) {
+        for (const pair of row.pairs) {
+            if ((pair[0] === arcA && pair[1] === arcB) || (pair[0] === arcB && pair[1] === arcA)) {
+                return row.res;
+            }
+        }
+    }
+    return null;
+}
+
+function calculateFusion() {
+    if (!initialized) return;
+    const nameA = document.getElementById('persona-a').value;
+    const nameB = document.getElementById('persona-b').value;
+    const resDiv = document.getElementById('result-persona');
+    const detDiv = document.getElementById('result-details');
+
+    if (nameA === nameB) {
+        resDiv.textContent = "---";
+        detDiv.textContent = "同じペルソナは合体できません";
+        return;
+    }
+
+    const pA = getPersona(nameA);
+    const pB = getPersona(nameB);
+
+    if ((nameA === "ランダ" && nameB === "バロン") || (nameA === "バロン" && nameB === "ランダ")) {
+        resDiv.textContent = "シヴァ";
+        detDiv.textContent = "特殊2身合体";
+        return;
+    }
+    if ((nameA === "オルフェウス" && nameB === "タナトス") || (nameA === "タナトス" && nameB === "オルフェウス")) {
+        resDiv.textContent = "メサイア";
+        detDiv.textContent = "特殊2身合体";
+        return;
+    }
+
+    const resArc = getResultArcana(pA.arcana, pB.arcana);
+    if (!resArc) {
+        resDiv.textContent = "---";
+        detDiv.textContent = "合体不可能です";
+        return;
+    }
+
+    const baseLv = Math.floor((pA.lv + pB.lv) / 2) + 1;
+    let candidates = PERSONA_DATA[resArc].filter(p => {
+        if (SPECIAL_FUSION_LIST.includes(p.name)) return false;
+        if (p.name === "シヴァ" || p.name === "メサイア") return false;
+        if (p.name === nameA || p.name === nameB) return false;
+        return true;
+    });
+
+    let result = null;
+    if (pA.arcana === pB.arcana) {
+        candidates = candidates.filter(p => p.lv <= baseLv).sort((a,b) => b.lv - a.lv);
+        result = candidates[0];
+    } else {
+        let over = candidates.filter(p => p.lv >= baseLv).sort((a,b) => a.lv - b.lv);
+        if (over.length > 0) result = over[0];
+        else if (candidates.length > 0) result = candidates.sort((a,b) => b.lv - a.lv)[0];
+    }
+
+    if (result) {
+        resDiv.textContent = result.name;
+        detDiv.textContent = `[${resArc}] 初期Lv${result.lv} (合体仮Lv${baseLv})`;
+    } else {
+        resDiv.textContent = "---";
+        detDiv.textContent = "合体結果が見つかりません";
+    }
+}
+
+function calculateReverse() {
+    if (!initialized) return;
+    const nameA = document.getElementById('rev-persona-a').value;
+    const nameRes = document.getElementById('rev-persona-res').value;
+    const listArea = document.getElementById('reverse-results');
+    const titleArea = document.getElementById('reverse-title');
+    listArea.innerHTML = '';
+
+    if (nameA === nameRes) {
+        listArea.innerHTML = '<div class="error-msg">同じペルソナは指定できません</div>';
+        return;
+    }
+
+    const pA = getPersona(nameA);
+    const pRes = getPersona(nameRes);
+
+    if (nameRes === "シヴァ") {
+        titleArea.textContent = "必要な素材B候補";
+        if (nameA === "ランダ") addRevItem(getPersona("バロン"));
+        else if (nameA === "バロン") addRevItem(getPersona("ランダ"));
+        else listArea.innerHTML = '<div class="error-msg">シヴァは「ランダ」と「バロン」の組み合わせ以外では作成できません。</div>';
+        return;
+    }
+
+    if (nameRes === "メサイア") {
+        titleArea.textContent = "必要な素材B候補";
+        if (nameA === "オルフェウス") addRevItem(getPersona("タナトス"));
+        else if (nameA === "タナトス") addRevItem(getPersona("オルフェウス"));
+        else listArea.innerHTML = '<div class="error-msg">メサイアは「オルフェウス」と「タナトス」の組み合わせ以外では作成できません。</div>';
+        return;
+    }
+
+    if (SPECIAL_FUSION_LIST.includes(nameRes)) {
+        titleArea.textContent = "※特殊合体ペルソナ";
+        listArea.innerHTML = '<div class="reverse-item" style="justify-content:center; text-align:center;">このペルソナは特殊合体（3身以上）専用のため、<br>通常の2身合体では作成できません。</div>';
+        return;
+    }
+
+    titleArea.textContent = "必要な素材B候補";
+    for (const arcB in PERSONA_DATA) {
+        PERSONA_DATA[arcB].forEach(pB => {
+            if (pB.name === nameA) return;
+            const resArc = getResultArcana(pA.arcana, arcB);
+            if (resArc === pRes.arcana) {
+                const baseLv = Math.floor((pA.lv + pB.lv) / 2) + 1;
+                let candidates = PERSONA_DATA[resArc].filter(p => {
+                    if (SPECIAL_FUSION_LIST.includes(p.name)) return false;
+                    if (p.name === "シヴァ" || p.name === "メサイア") return false;
+                    if (p.name === nameA || p.name === pB.name) return false;
+                    return true;
+                });
+
+                let simRes = null;
+                if (pA.arcana === arcB) {
+                    candidates = candidates.filter(p => p.lv <= baseLv).sort((a,b) => b.lv - a.lv);
+                    simRes = candidates[0];
+                } else {
+                    let over = candidates.filter(p => p.lv >= baseLv).sort((a,b) => a.lv - b.lv);
+                    if (over.length > 0) simRes = over[0];
+                    else if (candidates.length > 0) simRes = candidates.sort((a,b) => b.lv - a.lv)[0];
+                }
+
+                if (simRes && simRes.name === nameRes) {
+                    addRevItem({ ...pB, arcana: arcB });
+                }
+            }
+        });
+    }
+
+    if (listArea.innerHTML === '') {
+        listArea.innerHTML = '<div class="error-msg">この組み合わせで誕生する素材は見つかりませんでした</div>';
+    }
+}
+
+function addRevItem(p) {
+    if (!p) return;
+    const item = document.createElement('div');
+    item.className = 'reverse-item';
+    const badge = SPECIAL_FUSION_LIST.includes(p.name) ? '<span class="special-badge">特殊</span>' : '';
+    item.innerHTML = `<span>[${p.arcana}] <strong>${p.name}</strong>${badge}</span> <span>Lv${p.lv}</span>`;
+    document.getElementById('reverse-results').appendChild(item);
+}
+</script>
+
+</body>
+</html>
